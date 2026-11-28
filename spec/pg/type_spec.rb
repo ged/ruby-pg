@@ -951,6 +951,11 @@ describe "PG::Type derivations" do
 					array_type = PG::TextDecoder::Array.new elements_type: nil
 					expect( array_type.decode(%[{3,4}]) ).to eq( ['3','4'] )
 				end
+
+				it "should reject incompatible multibyte character encodings" do
+					expect{ textdec_string_array.decode("abc".encode("Big5")) }
+						.to raise_error(EncodingError, /Unsupported encoding.*Big5/)
+				end
 			end
 
 			describe '#encode' do
@@ -1270,6 +1275,11 @@ describe "PG::Type derivations" do
 				expect{ t.delimiter = ","  }.to raise_error(FrozenError)
 				expect{ t.elements_type = nil }.to raise_error(FrozenError)
 				expect{ t.dimensions = 1 }.to raise_error(FrozenError)
+			end
+
+			it "should reject incompatible multibyte character encodings" do
+				expect{ textenc_string_array.encode(["abc"], "Big5") }
+				.to raise_error(EncodingError, /Unsupported encoding.*Big5/)
 			end
 
 			it "should be shareable for Ractor", :ractor do
@@ -1701,6 +1711,11 @@ describe "PG::Type derivations" do
 					expect( v.encoding ).to eq( Encoding::ISO_8859_1 )
 					expect( v ).to eq( '("Héllo")'.encode(Encoding::ISO_8859_1) )
 				end
+
+				it "should reject incompatible multibyte character encodings" do
+					expect{ encoder.encode(["abc"], "Big5") }
+					.to raise_error(EncodingError, /Unsupported encoding.*Big5/)
+				end
 			end
 
 			context "with TypeMapByClass" do
@@ -1770,6 +1785,11 @@ describe "PG::Type derivations" do
 						expect{ decoder.decode('(\\') }.to raise_error(ArgumentError, /"\(\\" - Unexpected end of input/)
 						expect{ decoder.decode('()x') }.to raise_error(ArgumentError, /"\(\)x" - Junk after right parenthesis/)
 					end
+
+					it "should reject incompatible multibyte character encodings" do
+						expect{ decoder.decode("abc".encode("Big5")) }
+							.to raise_error(EncodingError, /Unsupported encoding.*Big5/)
+					end
 				end
 			end
 
@@ -1787,6 +1807,35 @@ describe "PG::Type derivations" do
 					end
 				end
 			end
+		end
+	end
+
+	safe_encoding_names = %w[
+		UTF-8 US-ASCII ASCII-8BIT
+		ISO-8859-1 Windows-1252 KOI8-R
+		EUC-JP EUC-JIS-2004 EUC-KR EUC-TW GB2312 EUC-CN
+	]
+
+	safe_encodings = safe_encoding_names.filter_map do |name|
+		Encoding.find(name)
+	rescue ArgumentError
+		nil # This Ruby build doesn't provide this encoding.
+	end.uniq
+
+	safe_encodings.each do |encoding|
+		it "accepts #{encoding.name} in text coders" do
+			expect { PG::TextEncoder::CopyRow.new.encode(["a"], encoding) }.not_to raise_error
+			expect { PG::TextDecoder::CopyRow.new.decode("a\n".encode(encoding)) }.not_to raise_error
+
+			expect { PG::TextEncoder::Array.new.encode(["a"], encoding) }.not_to raise_error
+			expect { PG::TextDecoder::Array.new.decode("{a}".encode(encoding)) }.not_to raise_error
+
+			expect { PG::TextEncoder::Record.new.encode(["a"], encoding) }.not_to raise_error
+			expect { PG::TextDecoder::Record.new.decode("(a)".encode(encoding)) }.not_to raise_error
+
+			array_encoder = PG::TextEncoder::Array.new
+			literal_encoder = PG::TextEncoder::QuotedLiteral.new(elements_type: array_encoder)
+			expect { literal_encoder.encode(["a"], encoding) }.not_to raise_error
 		end
 	end
 end
