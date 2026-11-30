@@ -288,6 +288,10 @@
   register_error_class( "22P05", klass );
 }
 {
+  VALUE klass = define_error_class( "DatumVersionMismatch", "22" );
+  register_error_class( "22P07", klass );
+}
+{
   VALUE klass = define_error_class( "NotAnXmlDocument", "22" );
   register_error_class( "2200L", klass );
 }

@@ -1,5 +1,6 @@
 ## v1.7.1 [2026-12-04] Lars Kanis <lars@greiz-reinsdorf.de>
 
+- Update error classes to PostgreSQL-19.
 - CopyRow, Array, Record and Literal: Deny multibyte encodings that may contain ASCII byte values in trailing bytes, because they are incompatible to byte-wise traversal and can raise security issues. [#777](https://github.com/ged/ruby-pg/pull/777)
 - Bound the `connect_timeout` retry loop and match hosts resolved by libpq.
   Avoid reconnections once `stop_time` has passed. [#774](https://github.com/ged/ruby-pg/pull/774)
