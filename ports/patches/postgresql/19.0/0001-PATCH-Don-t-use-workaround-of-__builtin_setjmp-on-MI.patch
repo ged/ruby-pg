@@ -1,0 +1,27 @@
+From 413d853fbe76b21c93637db29f0d5fc57ddc52a2 Mon Sep 17 00:00:00 2001
+From: Lars Kanis <lars@greiz-reinsdorf.de>
+Date: Sat, 5 Dec 2026 16:26:32 +0100
+Subject: [PATCH] [PATCH] Don't use workaround of __builtin_setjmp on MINGW on
+ ARM64
+
+Because it is not present on ARM64 on Windows.
+---
+ src/include/c.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/include/c.h b/src/include/c.h
+index 2fd1782bf03..6e543a00841 100644
+--- a/src/include/c.h
++++ b/src/include/c.h
+@@ -1490,7 +1490,7 @@ typedef struct pg_signal_info
+  * If you change this, see also PG_PERL_TRY in plperl.h.
+  */
+ #ifdef WIN32
+-#ifdef __MINGW64__
++#if defined(__MINGW64__) && !defined(__aarch64__)
+ typedef intptr_t sigjmp_buf[5];
+ #define sigsetjmp(x,y) __builtin_setjmp(x)
+ #define siglongjmp __builtin_longjmp
+-- 
+2.55.0
+
