@@ -1,3 +1,16 @@
+## v1.7.1 [2026-12-04] Lars Kanis <lars@greiz-reinsdorf.de>
+
+- CopyRow, Array, Record and Literal: Deny multibyte encodings that may contain ASCII byte values in trailing bytes, because they are incompatible to byte-wise traversal and can raise security issues. [#777](https://github.com/ged/ruby-pg/pull/777)
+- Bound the `connect_timeout` retry loop and match hosts resolved by libpq.
+  Avoid reconnections once `stop_time` has passed. [#774](https://github.com/ged/ruby-pg/pull/774)
+- Decode IPv4-mapped IPv6 addresses in TextDecoder::Inet like `::ffff:1.2.3.4` . [#772](https://github.com/ged/ruby-pg/pull/772)
+- Materialize PG::Tuple objects when freezing and undef PG::Tuple.new . [#770](https://github.com/ged/ruby-pg/pull/770)
+- Decode text timestamps ~40x faster on macOS, ~15x on Windows and ~1.4x on Linux. [#759](https://github.com/ged/ruby-pg/pull/759)
+- Implement PG::TextDecoder::Date in C which is 4 times faster. [#758](https://github.com/ged/ruby-pg/pull/758)
+- Avoid undefined behavior on non-ASCII bytes in the text date and timestamp decoders. [#761](https://github.com/ged/ruby-pg/pull/761)
+- Make use of new data type for lengths in ruby-4.1+. [#754](https://github.com/ged/ruby-pg/pull/754)
+
+
 ## v1.7.0 [2026-10-02] Lars Kanis <lars@greiz-reinsdorf.de>
 
 Added:
