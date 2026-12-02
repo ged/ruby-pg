@@ -34,7 +34,7 @@ jobs:
   # Duel and its PostgreSQL plugin. (The Duel jobs run the branch's code,
   # so they only read.)
   linux:
-    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.3.1
+    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.3.2
     permissions:
       contents: read
       pull-requests: read # for the pull request's labels (see c.accept_label)
@@ -49,7 +49,7 @@ jobs:
   # its programs, and pg's build for pg_config), which Homebrew doesn't
   # link it onto.
   macos:
-    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.3.1
+    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.3.2
     permissions:
       contents: read
       pull-requests: read
@@ -69,7 +69,7 @@ jobs:
   # rights of the runner's user, an administrator, as postgres needs:
   # the binaries' doesn't.
   windows:
-    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.3.1
+    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.3.2
     permissions:
       contents: read
       pull-requests: read
@@ -94,7 +94,7 @@ jobs:
   linux-push:
     needs: linux
     if: ${{ !cancelled() && github.event_name == 'push' }}
-    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.3.1
+    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.3.2
     permissions:
       contents: write # to comment on the commit, and move the passed branch
     with:
@@ -107,7 +107,7 @@ jobs:
   macos-push:
     needs: macos
     if: ${{ !cancelled() && github.event_name == 'push' }}
-    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.3.1
+    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.3.2
     permissions:
       contents: write # to comment on the commit, and move the passed branch
     with:
@@ -120,7 +120,7 @@ jobs:
   windows-push:
     needs: windows
     if: ${{ !cancelled() && github.event_name == 'push' }}
-    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.3.1
+    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.3.2
     permissions:
       contents: write # to comment on the commit, and move the passed branch
     with:
