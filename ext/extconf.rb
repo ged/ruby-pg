@@ -222,6 +222,13 @@ else
 		dlldir = libdir
 	end
 
+	# Try to use runtime path linker option, even if RbConfig doesn't know about it.
+	# The rpath option is usually set implicit by dir_config(), but so far not on MacOS-X.
+	# rpath is required on EDB darwin build since PostgreSQL-19.0.
+	if dlldir && RbConfig::CONFIG["RPATHFLAG"].to_s.empty? && /darwin/ =~ RUBY_PLATFORM
+		append_ldflags "-Wl,-rpath,#{dlldir.quote}"
+	end
+
 	if /mswin/ =~ RUBY_PLATFORM
 		$libs = append_library($libs, 'ws2_32')
 	end
