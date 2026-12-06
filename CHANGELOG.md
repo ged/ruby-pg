@@ -1,5 +1,7 @@
-## v1.7.1 [2026-12-04] Lars Kanis <lars@greiz-reinsdorf.de>
+## v1.7.1 [2026-12-06] Lars Kanis <lars@greiz-reinsdorf.de>
 
+- Update native binary gems to OpenSSL-3.6.5, krb5-1.22.3 and PostgreSQL-19.0. [#778](https://github.com/ged/ruby-pg/pull/778)
+- Re-introduce rpath for darwin only, which was removed in #699 / pg-1.7.0. [#778](https://github.com/ged/ruby-pg/pull/778)
 - Update error classes to PostgreSQL-19.
 - CopyRow, Array, Record and Literal: Deny multibyte encodings that may contain ASCII byte values in trailing bytes, because they are incompatible to byte-wise traversal and can raise security issues. [#777](https://github.com/ged/ruby-pg/pull/777)
 - Bound the `connect_timeout` retry loop and match hosts resolved by libpq.
