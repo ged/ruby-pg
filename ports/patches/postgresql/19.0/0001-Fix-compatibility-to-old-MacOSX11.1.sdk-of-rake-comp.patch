@@ -1,0 +1,31 @@
+From 542984a3cf61b2066359a3d5bb4b12b341e258bb Mon Sep 17 00:00:00 2001
+From: Lars Kanis <lars@greiz-reinsdorf.de>
+Date: Sat, 5 Dec 2026 16:43:02 +0100
+Subject: [PATCH] Fix compatibility to old MacOSX11.1.sdk of rake-compiler-dock
+
+---
+ src/include/c.h           | 7 +++++++
+ src/include/mb/pg_wchar.h | 6 ++++++
+ 2 files changed, 13 insertions(+)
+
+diff --git a/src/include/c.h b/src/include/c.h
+index 6e543a00841..c8ef937113a 100644
+--- a/src/include/c.h
++++ b/src/include/c.h
+@@ -84,6 +84,13 @@
+ #include <libintl.h>
+ #endif
+ 
++#if defined(__APPLE__) && !defined(_UCHAR_H_)
++typedef uint_least16_t char16_t;
++typedef uint_least32_t char32_t;
++#define _UCHAR_H_
++#endif
++
++
+ #ifdef __cplusplus
+ extern "C++"
+ {
+-- 
+2.55.0
+

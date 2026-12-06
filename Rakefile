@@ -120,8 +120,6 @@ CrossLibraries.each do |xlib|
 	task "gem:native:#{platform}" => ['gem:native:prepare'] do
 		RakeCompilerDock.sh <<-EOT, platform: platform
 			#{ "sudo apt-get update && sudo apt-get install -y bison flex &&" if platform =~ /darwin/ }
-			#{ # remove nm on Linux to suppress PostgreSQL's check for exit which raises thread_exit as a false positive:
-				"sudo mv `which nm` `which nm`.bak &&" if platform =~ /linux/ }
 			sudo apt-get update && sudo apt-get install -y bison flex &&
 			(cp build/gem/gem-*.pem ~/.gem/ || true) &&
 			bundle install --local &&

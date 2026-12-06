@@ -3,7 +3,7 @@ FROM ${from_image}
 
 ARG with_pkg
 RUN uname -a
-RUN apk add ruby ruby-rake ruby-dev git gcc make musl-dev postgresql16 sudo $with_pkg
+RUN apk add ruby ruby-rake ruby-dev git gcc make musl-dev postgresql19 sudo $with_pkg
 
 RUN git config --global --add safe.directory /build
 RUN ruby --version

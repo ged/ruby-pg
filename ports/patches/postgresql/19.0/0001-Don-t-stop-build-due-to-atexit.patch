@@ -1,0 +1,27 @@
+From 90764b079c8291039ea154268f4631acd7ba32d7 Mon Sep 17 00:00:00 2001
+From: Lars Kanis <lars@greiz-reinsdorf.de>
+Date: Sat, 5 Dec 2026 16:36:30 +0100
+Subject: [PATCH] Don't stop build due to atexit
+
+It is present due to static linking krb5.
+---
+ src/interfaces/libpq/libpq_check.pl | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/src/interfaces/libpq/libpq_check.pl b/src/interfaces/libpq/libpq_check.pl
+index 833f5315c3c..bec2f604576 100755
+--- a/src/interfaces/libpq/libpq_check.pl
++++ b/src/interfaces/libpq/libpq_check.pl
+@@ -55,6 +55,9 @@ while (<$fh>)
+ 	# to insert references to that even in pure C code.
+ 	next if /__cxa_atexit/;
+ 
++	# False positive in ruby-pg static build
++	next if /atexit/;
++
+ 	# Excluding __tsan_func_exit is necessary when using ThreadSanitizer data
+ 	# race detector which uses this function for instrumentation of function
+ 	# exit.
+-- 
+2.55.0
+

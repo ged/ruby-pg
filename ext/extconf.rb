@@ -30,10 +30,10 @@ if gem_platform=with_config("cross-build")
 	OPENSSL_VERSION = ENV['OPENSSL_VERSION'] || '3.6.5'
 	OPENSSL_SOURCE_URI = "https://www.openssl.org/source/openssl-#{OPENSSL_VERSION}.tar.gz"
 
-	KRB5_VERSION = ENV['KRB5_VERSION'] || '1.22.2'
+	KRB5_VERSION = ENV['KRB5_VERSION'] || '1.22.3'
 	KRB5_SOURCE_URI = "https://kerberos.org/dist/krb5/#{KRB5_VERSION[/^(\d+\.\d+)/]}/krb5-#{KRB5_VERSION}.tar.gz"
 
-	POSTGRESQL_VERSION = ENV['POSTGRESQL_VERSION'] || '18.6'
+	POSTGRESQL_VERSION = ENV['POSTGRESQL_VERSION'] || '19.0'
 	POSTGRESQL_SOURCE_URI = "https://ftp.postgresql.org/pub/source/v#{POSTGRESQL_VERSION}/postgresql-#{POSTGRESQL_VERSION}.tar.bz2"
 
 	class BuildRecipe < MiniPortile
@@ -178,7 +178,7 @@ if gem_platform=with_config("cross-build")
 		recipe.configure_options << "CFLAGS=#{" -fPIC" if RUBY_PLATFORM =~ /linux|darwin/}"
 		recipe.configure_options << "LDFLAGS=-L#{openssl_recipe.path}/lib #{"-Wl,-soname,#{libpq_rubypg} -lgssapi_krb5 -lkrb5 -lk5crypto -lkrb5support -ldl" if RUBY_PLATFORM =~ /linux/} #{"-Wl,-install_name,@loader_path/../../ports/#{gem_platform}/lib/#{libpq_rubypg} -lgssapi_krb5 -lkrb5 -lk5crypto -lkrb5support -lresolv -framework Kerberos" if RUBY_PLATFORM =~ /darwin/}"
 		recipe.configure_options << "LIBS=-lkrb5 -lcom_err -lk5crypto -lkrb5support -lresolv" if RUBY_PLATFORM =~ /linux/
-		recipe.configure_options << "LIBS=-lssl -lwsock32 -lgdi32 -lws2_32 -lcrypt32" if RUBY_PLATFORM =~ /mingw|mswin/
+		recipe.configure_options << "LIBS=-lssl -lwsock32 -lgdi32 -lws2_32 -lcrypt32 -lbcrypt" if RUBY_PLATFORM =~ /mingw|mswin/
 		recipe.configure_options << "CPPFLAGS=-I#{openssl_recipe.path}/include"
 		recipe.cook_and_activate
 	end
@@ -220,6 +220,13 @@ else
 	else
 		incdir, libdir = dir_config 'pg'
 		dlldir = libdir
+	end
+
+	# Try to use runtime path linker option, even if RbConfig doesn't know about it.
+	# The rpath option is usually set implicit by dir_config(), but so far not on MacOS-X.
+	# rpath is required on EDB darwin build since PostgreSQL-19.0.
+	if dlldir && RbConfig::CONFIG["RPATHFLAG"].to_s.empty? && /darwin/ =~ RUBY_PLATFORM
+		append_ldflags "-Wl,-rpath,#{dlldir.quote}"
 	end
 
 	if /mswin/ =~ RUBY_PLATFORM
