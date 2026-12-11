@@ -492,9 +492,11 @@ pg_text_dec_array(t_pg_coder *conv, const char *c_pg_array_string, int array_str
 		RB_GC_GUARD(buf);
 	}
 
-	if (c_pg_array_string[index] != '}' )
+	if (index < array_string_length && c_pg_array_string[index] == '}') {
+		index++;
+	} else {
 		array_parser_error( this, "array value must end with \"}\"");
-	index++;
+	}
 
 	/* only whitespace is allowed after the closing brace */
 	for(;index < array_string_length; ++index)

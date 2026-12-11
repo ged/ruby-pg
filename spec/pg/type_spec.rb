@@ -970,6 +970,15 @@ describe "PG::Type derivations" do
 					expect{ textdec_string_array.decode("abc".encode("Big5")) }
 						.to raise_error(EncodingError, /Unsupported encoding.*Big5/)
 				end
+
+				it "does not read past the end of unclosed nested arrays" do
+					decoder = PG::TextDecoder::Array.new
+					# Force a system malloc allocation (outside Ruby's RVALUE heap slots)
+					# so ASan places a redzone immediately after the string buffer.
+					padding = " " * 2048
+					malformed = (padding + "{" * 6).byteslice(0, 2148)
+					expect { decoder.decode(malformed) }.not_to raise_error
+				end
 			end
 
 			describe '#encode' do
