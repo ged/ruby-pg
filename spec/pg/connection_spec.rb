@@ -2523,6 +2523,13 @@ describe PG::Connection do
 				expect( @conn.external_encoding ).to eq( Encoding::UTF_8 )
 			end
 
+			it "returns nil for external_encoding if server_encoding is not known yet" do
+				conn = PG::Connection.connect_start( "host=127.0.0.1 port=9" )
+				expect( conn.external_encoding ).to be_nil
+			ensure
+				conn&.close
+			end
+
 			it "uses the client encoding for escaped string" do
 				original = "Möhre to 'scape".encode( "utf-16be" )
 				@conn.set_client_encoding( "euc_jp" )

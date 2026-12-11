@@ -4370,6 +4370,7 @@ pgconn_external_encoding(VALUE self)
 	const char *pg_encname = NULL;
 
 	pg_encname = PQparameterStatus( this->pgconn, "server_encoding" );
+	if ( pg_encname == NULL ) return Qnil;
 	enc = pg_get_pg_encname_as_rb_encoding( pg_encname );
 	return rb_enc_from_encoding( enc );
 }
