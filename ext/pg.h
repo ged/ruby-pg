@@ -336,6 +336,13 @@ char *pg_rb_str_ensure_capa                            _(( VALUE, size_t, char *
 		(curr_ptr) = (end_ptr) = RSTRING_PTR(str) \
 	)
 
+#define PG_ADD_INT(strlen, add) do { \
+	if ((add) > INT_MAX - (strlen)) \
+		rb_raise(rb_eRangeError, "encoded size exceeds maximum"); \
+	(strlen) += (int)(add); \
+} while (0)
+
+
 VALUE pg_typemap_fit_to_result                         _(( VALUE, VALUE ));
 VALUE pg_typemap_fit_to_query                          _(( VALUE, VALUE ));
 int pg_typemap_fit_to_copy_get                         _(( VALUE ));
