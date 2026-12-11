@@ -1481,6 +1481,14 @@ describe "PG::Type derivations" do
 							.to raise_error(EncodingError, /Unsupported encoding.*#{enc}/)
 					end
 				end
+
+				it "should raise TypeError if value is not an Array" do
+					[PG::TypeMapAllStrings, PG::TypeMapByClass, PG::TypeMapByMriType, PG::TypeMapInRuby].each do |tm_class|
+						enc = PG::TextEncoder::CopyRow.new(type_map: tm_class.new)
+						expect{ enc.encode("abc" * 10) }.to raise_error(TypeError)
+						expect{ enc.encode(12345) }.to raise_error(TypeError)
+					end
+				end
 			end
 
 			context "with TypeMapByClass" do
@@ -1564,6 +1572,11 @@ describe "PG::Type derivations" do
 					encoder.encode([s])
 				rescue ArgumentError
 					# ignore "negative expanding string size" error
+				end
+
+				it "should raise TypeError if value is not an Array" do
+					expect{ encoder.encode("abc" * 10) }.to raise_error(TypeError)
+					expect{ encoder.encode(12345) }.to raise_error(TypeError)
 				end
 			end
 
@@ -1747,6 +1760,11 @@ describe "PG::Type derivations" do
 				it "should reject incompatible multibyte character encodings" do
 					expect{ encoder.encode(["abc"], "Big5") }
 					.to raise_error(EncodingError, /Unsupported encoding.*Big5/)
+				end
+
+				it "should raise TypeError if value is not an Array" do
+					expect{ encoder.encode("abc" * 10) }.to raise_error(TypeError)
+					expect{ encoder.encode(12345) }.to raise_error(TypeError)
 				end
 			end
 

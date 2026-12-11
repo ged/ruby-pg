@@ -2676,6 +2676,15 @@ describe PG::Connection do
 				expect( @conn.get_result.error_message ).to match(/grün/)
 				@conn.get_result
 			end
+
+			it "raises TypeError when passing non-Array data with CopyRow encoder" do
+				@conn.exec( "CREATE TEMP TABLE copytable (col1 TEXT)" )
+				expect do
+					@conn.copy_data("COPY copytable FROM STDIN", PG::TextEncoder::CopyRow.new) do
+						@conn.put_copy_data("AAAAAAAABBBBBBBBCCCCCCCC\tx\n")
+					end
+				end.to raise_error(TypeError)
+			end
 		end
 
 		it "rejects command strings with zero bytes" do
