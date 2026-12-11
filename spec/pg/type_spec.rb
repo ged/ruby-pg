@@ -951,6 +951,20 @@ describe "PG::Type derivations" do
 					end
 				end
 
+				it 'can decode text[] with 6 dimensions' do
+					expect( textdec_string_array.decode('{{{{{{NULL}}}}}}') ).to eq( [[[[[[nil]]]]]] )
+				end
+
+				it 'raises error when text array has too many dimensions' do
+					expect do
+						textdec_string_array.decode('{{{{{{{NULL}}}}}}}')
+					end.to raise_error(ArgumentError, /dimensions/)
+
+					expect do
+						Fiber.new { textdec_string_array.decode("{" * 5000) }.resume
+					end.to raise_error(ArgumentError, /dimensions/)
+				end
+
 				it 'should decode array of types with decoder in ruby space' do
 					array_type = PG::TextDecoder::Array.new elements_type: intdec_incrementer
 					expect( array_type.decode(%[{3,4}]) ).to eq( [4,5] )
@@ -964,6 +978,15 @@ describe "PG::Type derivations" do
 				it "should reject incompatible multibyte character encodings" do
 					expect{ textdec_string_array.decode("abc".encode("Big5")) }
 						.to raise_error(EncodingError, /Unsupported encoding.*Big5/)
+				end
+
+				it "does not read past the end of unclosed nested arrays" do
+					decoder = PG::TextDecoder::Array.new
+					# Force a system malloc allocation (outside Ruby's RVALUE heap slots)
+					# so ASan places a redzone immediately after the string buffer.
+					padding = " " * 2048
+					malformed = (padding + "{" * 6).byteslice(0, 2148)
+					expect { decoder.decode(malformed) }.not_to raise_error
 				end
 			end
 
