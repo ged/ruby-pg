@@ -1104,6 +1104,12 @@ describe "PG::Type derivations" do
 						expect( binaryenc_array.encode([nil, "6\""]) ).to eq( exp )
 					end
 
+					it "raises RangeError in PG::BinaryEncoder::Array when encoded size exceeds INT_MAX" do
+						s = "x".b * 100_000_000
+						enc = PG::BinaryEncoder::Array.new
+						expect { enc.encode([s] * 43) }.to raise_error(RangeError)
+					end
+
 					context 'with dimensions' do
 						let!(:textenc_array_1dim) { textenc_int_array.dup.tap{|a| a.dimensions = 1} }
 						let!(:binaryenc_array_1dim) { binaryenc_array.dup.tap{|a| a.dimensions = 1} }

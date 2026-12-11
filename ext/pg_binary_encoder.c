@@ -440,7 +440,7 @@ pg_bin_enc_array(t_pg_coder *conv, VALUE value, char *out, VALUE *intermediate, 
 			int dim = 0;
 			int item_idx = 0;
 			int i;
-			int size_sum = 0;
+			int64_t size_sum = 0;
 
 			*intermediate = rb_ary_new2(nitems);
 
@@ -471,7 +471,7 @@ pg_bin_enc_array(t_pg_coder *conv, VALUE value, char *out, VALUE *intermediate, 
 						size_sum += 4 /* length bytes = -1 */;
 					} else {
 						VALUE subint;
-						int strlen = enc_func(this->elem, item, NULL, &subint, enc_idx);
+						int64_t strlen = enc_func(this->elem, item, NULL, &subint, enc_idx);
 
 						/* Gather all intermediate values of elements into an array, which is returned as intermediate for the array encoder */
 						if( strlen == -1 ){
@@ -479,7 +479,7 @@ pg_bin_enc_array(t_pg_coder *conv, VALUE value, char *out, VALUE *intermediate, 
 							rb_ary_store(*intermediate, item_idx++, Qtrue);
 							rb_ary_store(*intermediate, item_idx++, subint);
 
-							strlen = RSTRING_LENINT(subint);
+							strlen = RSTRING_LEN(subint);
 						} else {
 							/* Two passes necessary */
 							rb_ary_store(*intermediate, item_idx++, Qfalse);
@@ -502,9 +502,10 @@ pg_bin_enc_array(t_pg_coder *conv, VALUE value, char *out, VALUE *intermediate, 
 			}
 			finished1:;
 
-			return 4 /* ndim */ + 4 /* flags */ + 4 /* oid */ +
-				ndim * (4 /* dim size */ + 4 /* dim offset */) +
-				size_sum;
+			PG_ADD_INT(size_sum,
+				4 /* ndim */ + 4 /* flags */ + 4 /* oid */ +
+				ndim * (4 /* dim size */ + 4 /* dim offset */));
+			return (int)size_sum;
 		}
 	} else {
 		return pg_coder_enc_to_s( conv, value, out, intermediate, enc_idx );
