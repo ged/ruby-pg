@@ -298,6 +298,15 @@ describe "PG::Type derivations" do
 					expect( v.encoding ).to eq( Encoding::ISO_8859_1 )
 					expect( v ).to eq( %[Héllo].encode(Encoding::ISO_8859_1) )
 				end
+
+				it "raises ArgumentError instead of overflowing the stack on oversized identifier inputs" do
+					decoder = PG::TextDecoder::Identifier.new
+					oversized_input = "a" * 100
+
+					expect {
+						decoder.decode(oversized_input)
+					}.to raise_error(ArgumentError)
+				end
 			end
 
 			it "should raise when decode method is called with wrong args" do

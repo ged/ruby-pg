@@ -67,13 +67,14 @@
 typedef long suseconds_t;
 #endif
 
+#define PG_MAX_COLUMNS 2000
+#define PG_TO_STRING(name) #name
 #if defined(HAVE_VARIABLE_LENGTH_ARRAYS)
-	#define PG_VARIABLE_LENGTH_ARRAY(type, name, len, maxlen) type name[(len)];
+	#define PG_VARIABLE_LENGTH_ARRAY(type, name, len, maxlen) \
+		type name[((len)>(maxlen) ? (rb_raise(rb_eArgError, "Number of " #name " (%d) exceeds allowed maximum of " PG_TO_STRING(maxlen), (len) ), len) : len)];
 #else
 	#define PG_VARIABLE_LENGTH_ARRAY(type, name, len, maxlen) \
-		type name[(maxlen)] = {(len)>(maxlen) ? (rb_raise(rb_eArgError, "Number of " #name " (%d) exceeds allowed maximum of " #maxlen, (len) ), (type)1) : (type)0};
-
-	#define PG_MAX_COLUMNS 4000
+		type name[((len)>(maxlen) ? (rb_raise(rb_eArgError, "Number of " #name " (%d) exceeds allowed maximum of " PG_TO_STRING(maxlen), (len) ), maxlen) : maxlen)];
 #endif
 
 #ifndef HAVE_RB_HASH_NEW_CAPA
