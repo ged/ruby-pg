@@ -1,6 +1,7 @@
 # -*- rspec -*-
 # encoding: utf-8
 
+require 'socket'
 require_relative '../helpers'
 
 require 'pg'
@@ -815,6 +816,72 @@ describe PG::Result do
 		it "shouldn't allow invalid type maps" do
 			res = @conn.exec( "SELECT 1" )
 			expect{ res.type_map = 1 }.to raise_error(TypeError)
+		end
+	end
+
+	it "raises ArgumentError instead of overflowing the Fiber stack when column count exceeds PG_MAX_COLUMNS" do
+		num_cols = 3000
+		server = TCPServer.new('127.0.0.1', 0)
+		port = server.addr[1]
+
+		server_thread = Thread.new do
+			client = server.accept
+
+			# 1. Read startup message (int32 length + body)
+			startup_len = client.read(4).unpack1('N')
+			client.read(startup_len - 4)
+
+			# 2. Send AuthenticationOk ('R', len=8, status=0) + ReadyForQuery ('Z', len=5, 'I')
+			client.write(['R', 8, 0].pack('aNN'))
+			client.write(['Z', 5, 'I'].pack('aNa'))
+
+			# 3. Serve two queries: one for buffered result methods, one for single-row streaming
+			2.times do
+				msg_type = client.read(1)
+				break unless msg_type == 'Q'
+
+				q_len = client.read(4).unpack1('N')
+				client.read(q_len - 4)
+
+				# Build RowDescription ('T') with 65535 minimal text columns
+				field_desc = "c\0" + [0, 0, 25, -1, -1, 0].pack('NnNnNn')
+				row_desc_body = [num_cols].pack('n') + (field_desc * num_cols)
+				client.write(['T', 4 + row_desc_body.bytesize].pack('aN') + row_desc_body)
+
+				# Build DataRow ('D') with 65535 NULL values (-1 as int32)
+				data_row_body = [num_cols].pack('n') + ([-1].pack('N') * num_cols)
+				client.write(['D', 4 + data_row_body.bytesize].pack('aN') + data_row_body)
+
+				# Send CommandComplete ('C') + ReadyForQuery ('Z')
+				cmd = "SELECT 1\0"
+				client.write(['C', 4 + cmd.bytesize].pack('aN') + cmd)
+				client.write(['Z', 5, 'I'].pack('aNa'))
+			end
+
+			client.read(1) rescue nil
+			client.close
+		end
+
+		conn = PG.connect(host: '127.0.0.1', port: port, dbname: 'test', user: 'test', sslmode: 'disable')
+
+		begin
+			# Run inside a Fiber (512 KB stack) to ensure no SIGBUS/stack overflow occurs
+			Fiber.new do
+				res = conn.exec("SELECT 1")
+				expect { res.values }.to raise_error(ArgumentError, /exceeds.*maximum/)
+				expect { res.each_row {} }.to raise_error(ArgumentError, /exceeds.*maximum/)
+				expect { res.tuple_values(0) }.to raise_error(ArgumentError, /exceeds.*maximum/)
+
+				conn.send_query("SELECT 1")
+				conn.set_single_row_mode
+				stream_res = conn.get_result
+				expect { stream_res.stream_each_row {} }.to raise_error(ArgumentError, /exceeds.*maximum/)
+				conn.discard_results
+			end.resume
+		ensure
+			conn.close rescue nil
+			server.close rescue nil
+			server_thread.join(2)
 		end
 	end
 end
