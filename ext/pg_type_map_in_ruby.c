@@ -147,6 +147,7 @@ pg_tmir_fit_to_query( VALUE self, VALUE params )
 	t_tmir *this = RTYPEDDATA_DATA( self );
 	t_typemap *default_tm;
 
+	Check_Type(params, T_ARRAY);
 	if( rb_respond_to(self, s_id_fit_to_query) ){
 		rb_funcall( self, s_id_fit_to_query, 1, params );
 	}
