@@ -116,6 +116,7 @@ pg_bin_dec_to_base64(t_pg_coder *conv, const char *val, int len, int tuple, int 
 	int encoded_len = BASE64_ENCODED_SIZE(len);
 	/* create a buffer of the encoded length */
 	VALUE out_value = rb_str_new(NULL, encoded_len);
+	VALUE ret;
 
 	rbpg_base64_encode( RSTRING_PTR(out_value), val, len );
 
@@ -128,9 +129,10 @@ pg_bin_dec_to_base64(t_pg_coder *conv, const char *val, int len, int tuple, int 
 		PG_ENCODING_SET_NOCHECK( out_value, rb_ascii8bit_encindex() );
 		return out_value;
 	}
-	out_value = dec_func(this->elem, RSTRING_PTR(out_value), encoded_len, tuple, field, enc_idx);
+	ret = dec_func(this->elem, RSTRING_PTR(out_value), encoded_len, tuple, field, enc_idx);
+	RB_GC_GUARD(out_value);
 
-	return out_value;
+	return ret;
 }
 
 /*

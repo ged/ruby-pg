@@ -580,6 +580,7 @@ pg_text_dec_from_base64(t_pg_coder *conv, const char *val, int len, int tuple, i
 	int decoded_len;
 	/* create a buffer of the expected decoded length */
 	VALUE out_value = rb_str_new(NULL, BASE64_DECODED_SIZE(len));
+	VALUE ret;
 
 	decoded_len = rbpg_base64_decode( RSTRING_PTR(out_value), val, len );
 	rb_str_set_len(out_value, decoded_len);
@@ -593,9 +594,10 @@ pg_text_dec_from_base64(t_pg_coder *conv, const char *val, int len, int tuple, i
 		PG_ENCODING_SET_NOCHECK( out_value, rb_ascii8bit_encindex() );
 		return out_value;
 	}
-	out_value = dec_func(this->elem, RSTRING_PTR(out_value), decoded_len, tuple, field, enc_idx);
+	ret = dec_func(this->elem, RSTRING_PTR(out_value), decoded_len, tuple, field, enc_idx);
+	RB_GC_GUARD(out_value);
 
-	return out_value;
+	return ret;
 }
 
 static inline int char_to_digit(char c)
