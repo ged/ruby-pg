@@ -3142,13 +3142,13 @@ describe PG::Connection do
 			error_message = <<~TEXT
 				PostgreSQL syntax has changed. Please make sure no new string literals were added by inspecting changelog
 				https://www.postgresql.org/docs/current/release.html and syntax page
-				https://www.postgresql.org/docs/current/sql-syntax-lexical.html. Should you find any syntax changes in
+				https://github.com/postgres/postgres/blob/master/doc/src/sgml/syntax.sgml. Should you find any syntax changes in
 				string literals - please adjust PG::Connection::PLACEHOLDER_RE constant accordingly
 			TEXT
 			skip "github API access failed: #{latest_commit_info[:message]}" if latest_commit_info.is_a?(Hash) && latest_commit_info[:message]
 			expect(latest_commit_info).to be_kind_of(Array), latest_commit_info.to_s
 			expect(latest_commit_info[0]).to be_kind_of(Hash), latest_commit_info.to_s
-			expect(latest_commit_info[0][:sha]).to eq("0a38a8ff3fb560ec9302cf06616ab4a4e6027c40"), error_message
+			expect(latest_commit_info[0][:sha]).to eq("a06f5636f627f58e7c41410b530a845017b3a59a"), error_message
 		rescue SocketError, JSON::ParserError => err
 			skip "cannot access PostgreSQL git repository: #{err}"
 		end
