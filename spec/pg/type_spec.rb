@@ -942,6 +942,20 @@ describe "PG::Type derivations" do
 					end
 				end
 
+				it 'can decode text[] with 6 dimensions' do
+					expect( textdec_string_array.decode('{{{{{{NULL}}}}}}') ).to eq( [[[[[[nil]]]]]] )
+				end
+
+				it 'raises error when text array has too many dimensions' do
+					expect do
+						textdec_string_array.decode('{{{{{{{NULL}}}}}}}')
+					end.to raise_error(ArgumentError, /dimensions/)
+
+					expect do
+						Fiber.new { textdec_string_array.decode("{" * 5000) }.resume
+					end.to raise_error(ArgumentError, /dimensions/)
+				end
+
 				it 'should decode array of types with decoder in ruby space' do
 					array_type = PG::TextDecoder::Array.new elements_type: intdec_incrementer
 					expect( array_type.decode(%[{3,4}]) ).to eq( [4,5] )

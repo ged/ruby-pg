@@ -284,12 +284,14 @@ array_parser_error(t_pg_composite_coder *this, const char *text){
 	}
 }
 
+#define MAXDIM 6
+
 /*
  * Array parser functions are thankfully borrowed from here:
  * https://github.com/dockyard/pg_array_parser
  */
 static VALUE
-read_array_without_dim(t_pg_composite_coder *this, int *index, const char *c_pg_array_string, int array_string_length, char *word, int enc_idx, int tuple, int field, t_pg_coder_dec_func dec_func)
+read_array_without_dim(t_pg_composite_coder *this, int *index, const char *c_pg_array_string, int array_string_length, char *word, int enc_idx, int tuple, int field, t_pg_coder_dec_func dec_func, int depth)
 {
 	/* Return value: array */
 	VALUE array;
@@ -308,6 +310,10 @@ read_array_without_dim(t_pg_composite_coder *this, int *index, const char *c_pg_
 	* Outside of quoted input, means that the word shouldn't be pushed to the array,
 	* used when the last entry was a subarray (which adds to the array itself). */
 	int escapeNext = 0;
+
+	if (depth > MAXDIM) {
+		rb_raise(rb_eArgError, "number of array dimensions (%d) exceeds the maximum allowed (%d)", depth, MAXDIM);
+	}
 
 	array = rb_ary_new();
 
@@ -355,7 +361,7 @@ read_array_without_dim(t_pg_composite_coder *this, int *index, const char *c_pg_
 			{
 				VALUE subarray;
 				(*index)++;
-				subarray = read_array_without_dim(this, index, c_pg_array_string, array_string_length, word, enc_idx, tuple, field, dec_func);
+				subarray = read_array_without_dim(this, index, c_pg_array_string, array_string_length, word, enc_idx, tuple, field, dec_func, depth + 1);
 				rb_ary_push(array, subarray);
 				escapeNext = 1;
 			}
@@ -481,7 +487,7 @@ pg_text_dec_array(t_pg_coder *conv, const char *c_pg_array_string, int array_str
 		VALUE buf = rb_str_new(NULL, array_string_length);
 		char *word = RSTRING_PTR(buf);
 
-		ret = read_array_without_dim(this, &index, c_pg_array_string, array_string_length, word, enc_idx, tuple, field, dec_func);
+		ret = read_array_without_dim(this, &index, c_pg_array_string, array_string_length, word, enc_idx, tuple, field, dec_func, 1);
 
 		RB_GC_GUARD(buf);
 	}
