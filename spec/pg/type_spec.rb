@@ -428,6 +428,34 @@ describe "PG::Type derivations" do
 				expect( textenc_float.encode(-Float::NAN) ).to eq( Float::NAN.to_s )
 			end
 
+			it "should round-trip extreme double values across the full float range" do
+				[
+					1e-293,
+					1e-294,
+					1e-300,
+					Float::MIN,
+					Float::MIN.prev_float,
+					Float::MIN.next_float,
+					0.0.next_float,
+					Float::MAX.prev_float.prev_float,
+					Float::MAX.prev_float,
+					Float::MAX,
+				].each do |v|
+					[v, -v].each do |val|
+						encoded = textenc_float.encode(val)
+						expect( textdec_float.decode(encoded) ).to eq( val )
+					end
+				end
+
+				expect( textenc_float.encode(1e-293) ).to eq( "1e-293" )
+				expect( textenc_float.encode(1e-294) ).to eq( "1e-294" )
+				expect( textenc_float.encode(1e-300) ).to eq( "1e-300" )
+				expect( textenc_float.encode(Float::MIN) ).to eq( "2.2250738585072014e-308" )
+				expect( textenc_float.encode(-Float::MIN) ).to eq( "-2.2250738585072014e-308" )
+				expect( textenc_float.encode(Float::MAX) ).to eq( "1.7976931348623157e308" )
+				expect( textenc_float.encode(-Float::MAX) ).to eq( "-1.7976931348623157e308" )
+			end
+
 			it "should encode various inputs to numeric format", :bigdecimal do
 				expect( textenc_numeric.encode(0) ).to eq( "0" )
 				expect( textenc_numeric.encode(1) ).to eq( "1" )
