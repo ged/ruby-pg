@@ -587,6 +587,8 @@ class PG::Connection
 		iopts = @iopts_for_reset || conninfo_hash.compact
 		if	iopts[:host] && !iopts[:host].empty? &&
 				iopts[:port] && !iopts[:port].empty? &&
+				iopts[:hostaddr].to_s.empty? &&
+				ENV["PGHOSTADDR"].to_s.empty? &&
 				PG.library_version >= 100000
 			iopts = self.class.send(:resolve_hosts, iopts)
 		end
