@@ -1259,7 +1259,7 @@ make_column_result_array( VALUE self, int col )
 	int i;
 	VALUE results = rb_ary_new2( rows );
 
-	if ( col >= PQnfields(this->pgresult) )
+	if ( col < 0 || col >= PQnfields(this->pgresult) )
 		rb_raise( rb_eIndexError, "no column %d in result", col );
 
 	for ( i=0; i < rows; i++ ) {

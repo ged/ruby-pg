@@ -1855,6 +1855,9 @@ describe PG::Connection do
 		expect {
 			res.column_values( 20 )
 		}.to raise_error( IndexError )
+		expect {
+			res.column_values( -1 )
+		}.to raise_error( IndexError )
 	end
 
 
