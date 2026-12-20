@@ -557,6 +557,7 @@ pg_tuple_load(VALUE self, VALUE a)
 static VALUE
 pg_tuple_freeze(VALUE self)
 {
+	pg_tuple_get_this(self);
 	pg_tuple_materialize(self);
 	return rb_call_super(0, NULL);
 }
