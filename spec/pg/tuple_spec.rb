@@ -33,6 +33,12 @@ describe PG::Tuple do
 		end
 	end
 
+	describe "freeze" do
+		it "raises TypeError on an empty allocated tuple" do
+			expect { PG::Tuple.allocate.freeze }.to raise_error(TypeError, /tuple is empty/)
+		end
+	end
+
 	describe "[]" do
 		it "returns nil for invalid keys" do
 			expect( tuple0["x"] ).to be_nil
