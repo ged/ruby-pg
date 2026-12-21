@@ -884,4 +884,35 @@ describe PG::Result do
 			server_thread.join(2)
 		end
 	end
+
+	describe "#values" do
+		it "returns all-text rows with NULLs, empty strings, and connection encoding for TypeMapAllStrings" do
+			res = @conn.exec("SELECT 1, '', NULL, 'héllo' UNION ALL SELECT 2, 'ok', 'x', 'world'")
+			rows = res.values
+			expect( rows ).to eq( [
+				["1", "", nil, "héllo"],
+				["2", "ok", "x", "world"]
+			] )
+			expect( rows[0][3].encoding ).to eq( @conn.internal_encoding )
+		end
+
+		it "falls back cleanly for binary-format results" do
+			res = @conn.exec_params("SELECT $1::int4, $2::bytea, NULL::text", [42, "\\x0001ff"], 1)
+			rows = res.values
+			expect( rows ).to eq( [[[42].pack("N"), "\x00\x01\xff".b, nil]] )
+			expect( rows[0][0].encoding ).to eq( Encoding::ASCII_8BIT )
+			expect( rows[0][1].encoding ).to eq( Encoding::ASCII_8BIT )
+		end
+
+		it "handles zero-row and zero-column results" do
+			expect( @conn.exec("SELECT 1 WHERE false").values ).to eq( [] )
+			expect( @conn.exec("SELECT FROM generate_series(1, 3)").values ).to eq( [[], [], []] )
+		end
+
+		it "respects custom type maps" do
+			res = @conn.exec("SELECT 1, 'a' UNION ALL SELECT 2, NULL")
+			res.type_map = PG::TypeMapByColumn.new([PG::TextDecoder::Integer.new, PG::TextDecoder::String.new])
+			expect( res.values ).to eq( [[1, "a"], [2, nil]] )
+		end
+	end
 end
