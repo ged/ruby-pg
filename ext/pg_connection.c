@@ -1456,7 +1456,8 @@ pgconn_sync_exec_params( int argc, VALUE *argv, VALUE self )
 	VALUE transcoded_str;
 	int nParams;
 	int resultFormat;
-	struct query_params_data paramsData = { this->enc_idx };
+	struct query_params_data paramsData;
+	paramsData.enc_idx = this->enc_idx;
 
 	/* For compatibility we accept 1 to 4 parameters */
 	rb_scan_args(argc, argv, "13", &command, &paramsData.params, &in_res_fmt, &paramsData.typemap);
@@ -1561,7 +1562,8 @@ pgconn_sync_exec_prepared(int argc, VALUE *argv, VALUE self)
 	VALUE transcoded_str;
 	int nParams;
 	int resultFormat;
-	struct query_params_data paramsData = { this->enc_idx };
+	struct query_params_data paramsData;
+	paramsData.enc_idx = this->enc_idx;
 
 	rb_scan_args(argc, argv, "13", &name, &paramsData.params, &in_res_fmt, &paramsData.typemap);
 	paramsData.with_types = 0;
@@ -2066,7 +2068,8 @@ pgconn_send_query_params(int argc, VALUE *argv, VALUE self)
 	VALUE transcoded_str;
 	int nParams;
 	int resultFormat;
-	struct query_params_data paramsData = { this->enc_idx };
+	struct query_params_data paramsData;
+	paramsData.enc_idx = this->enc_idx;
 
 	rb_scan_args(argc, argv, "22", &command, &paramsData.params, &in_res_fmt, &paramsData.typemap);
 	paramsData.with_types = 1;
@@ -2193,7 +2196,8 @@ pgconn_send_query_prepared(int argc, VALUE *argv, VALUE self)
 	VALUE transcoded_str;
 	int nParams;
 	int resultFormat;
-	struct query_params_data paramsData = { this->enc_idx };
+	struct query_params_data paramsData;
+	paramsData.enc_idx = this->enc_idx;
 
 	rb_scan_args(argc, argv, "13", &name, &paramsData.params, &in_res_fmt, &paramsData.typemap);
 	paramsData.with_types = 0;
