@@ -277,6 +277,7 @@ extern const struct pg_typemap_funcs pg_tmbc_funcs;
 extern const struct pg_typemap_funcs pg_typemap_funcs;
 
 extern VALUE pg_typemap_all_strings;
+VALUE pg_tmas_result_value( t_typemap *p_typemap, VALUE result, int tuple, int field );
 
 /***************************************************************************
  * MACROS

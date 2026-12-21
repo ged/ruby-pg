@@ -1234,6 +1234,41 @@ pgresult_values(VALUE self)
 	int num_fields = PQnfields(this->pgresult);
 	VALUE results = rb_ary_new2( num_rows );
 
+	if ( this->p_typemap->funcs.typecast_result_value == pg_tmas_result_value && num_rows > 0 ) {
+		PGresult *pgresult = this->pgresult;
+		int enc_idx = this->enc_idx;
+		int all_text = 1;
+
+		for ( field = 0; field < num_fields; field++ ) {
+			if ( PQfformat(pgresult, field) != 0 ) {
+				all_text = 0;
+				break;
+			}
+		}
+
+		if ( all_text ) {
+			for ( row = 0; row < num_rows; row++ ) {
+				PG_VARIABLE_LENGTH_ARRAY(VALUE, row_values, num_fields, PG_MAX_COLUMNS)
+
+				for ( field = 0; field < num_fields; field++ ) {
+					if ( PQgetisnull(pgresult, row, field) ) {
+						row_values[field] = Qnil;
+					} else {
+						VALUE str = rb_str_new(
+							PQgetvalue(pgresult, row, field),
+							PQgetlength(pgresult, row, field)
+						);
+						PG_ENCODING_SET_NOCHECK( str, enc_idx );
+						row_values[field] = str;
+					}
+				}
+				rb_ary_push( results, rb_ary_new4( num_fields, row_values ) );
+			}
+			RB_GC_GUARD(self);
+			return results;
+		}
+	}
+
 	for ( row = 0; row < num_rows; row++ ) {
 		PG_VARIABLE_LENGTH_ARRAY(VALUE, row_values, num_fields, PG_MAX_COLUMNS)
 
