@@ -585,9 +585,9 @@ class PG::Connection
 		# Use connection options from PG::Connection.new to reconnect with the same options but with renewed DNS resolution.
 		# Use conninfo_hash as a fallback when connect_start was used to create the connection object.
 		iopts = @iopts_for_reset || conninfo_hash.compact
-		if	iopts[:host] && !iopts[:host].empty? &&
-				iopts[:port] && !iopts[:port].empty? &&
-				PG.library_version >= 100000
+		if	!iopts[:host].to_s.empty? &&
+				!iopts[:port].to_s.empty? &&
+				iopts[:hostaddr].to_s.empty?
 			iopts = self.class.send(:resolve_hosts, iopts)
 		end
 		conninfo = self.class.parse_connect_args( iopts );
@@ -1018,6 +1018,7 @@ class PG::Connection
 			iopts_for_reset = iopts
 			if iopts_with_defaults[:hostaddr]
 				# hostaddr is provided -> no need to resolve hostnames
+				iopts_for_reset = iopts_for_reset.merge(iopts_with_defaults.slice(:hostaddr))
 			elsif has_explicit_service && !has_explicit_host
 				# The pg_service.conf might provide host/user/port/etc.
 				# Ruby-pg cannot interpret pg_service without reading INI file and the additional LDAP stuff.

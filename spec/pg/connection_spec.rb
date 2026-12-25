@@ -1985,6 +1985,39 @@ describe PG::Connection do
 		end.to raise_error(PG::Error)
 	end
 
+	it "keeps explicit hostaddr without re-resolving host on conn.reset", :without_transaction do
+		conn = described_class.connect( host: "does-not-exist.invalid", hostaddr: "127.0.0.1", port: @port, dbname: "test" )
+		expect( Addrinfo ).not_to receive( :getaddrinfo )
+		conn.reset
+		expect( conn.conninfo_hash[:hostaddr] ).to eq( "127.0.0.1" )
+		expect( conn.exec("SELECT 1").values ).to eq([["1"]])
+	ensure
+		conn&.close
+	end
+
+	it "keeps explicit hostaddr without re-resolving host on conn.reset after connect_start", :without_transaction do
+		conn = described_class.connect_start( host: "does-not-exist.invalid", hostaddr: "127.0.0.1", port: @port, dbname: "test" )
+		wait_for_polling_ok( conn, :connect_poll )
+		expect( Addrinfo ).not_to receive( :getaddrinfo )
+		conn.reset
+		expect( conn.conninfo_hash[:hostaddr] ).to eq( "127.0.0.1" )
+		expect( conn.exec("SELECT 1").values ).to eq([["1"]])
+	ensure
+		conn&.close
+	end
+
+	it "keeps PGHOSTADDR without re-resolving host on conn.reset", :without_transaction do
+		with_env_vars( PGHOSTADDR: "127.0.0.1" ) do
+			conn = described_class.connect( host: "does-not-exist.invalid", port: @port, dbname: "test" )
+			expect( Addrinfo ).not_to receive( :getaddrinfo )
+			conn.reset
+			expect( conn.conninfo_hash[:hostaddr] ).to eq( "127.0.0.1" )
+			expect( conn.exec("SELECT 1").values ).to eq([["1"]])
+		ensure
+			conn&.close
+		end
+	end
+
 	it "reset with invalid conninfo doesn't close the connection" do
 		expect{ @conn.send(:reset_start2, "\0") }.to raise_error(ArgumentError)
 		expect( @conn.exec("SELECT 1").values ).to eq([["1"]])
