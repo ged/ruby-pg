@@ -107,7 +107,12 @@ describe "PG::Type derivations" do
 			end
 
 			it 'decodes bytea to a binary string' do
+				expect( textdec_bytea.decode("\\x") ).to eq( "".b )
 				expect( textdec_bytea.decode("\\x00010203EF") ).to eq( "\x00\x01\x02\x03\xef".b )
+				expect( textdec_bytea.decode("\\x00010203ef").encoding ).to eq( Encoding::ASCII_8BIT )
+				expect( textdec_bytea.decode("\\x" + "ab" * 2048) ).to eq( ("\xab".b) * 2048 )
+				expect( textdec_bytea.decode("\\xZZ") ).to eq( PG::Connection.unescape_bytea("\\xZZ") )
+				expect( textdec_bytea.decode("\\x123") ).to eq( PG::Connection.unescape_bytea("\\x123") )
 				expect( textdec_bytea.decode("\\377\\000") ).to eq( "\xff\0".b )
 			end
 

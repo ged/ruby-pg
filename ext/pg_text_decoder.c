@@ -233,9 +233,54 @@ static VALUE pg_pq_freemem(VALUE mem) {
  * to binary String objects.
  *
  */
+static const signed char hex_decode_table[256] = {
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,-1,-1,-1,-1,-1,-1,
+	-1,10,11,12,13,14,15,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,10,11,12,13,14,15,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+	-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1
+};
+
 static VALUE
 pg_text_dec_bytea(t_pg_coder *conv, const char *val, int len, int tuple, int field, int enc_idx)
 {
+	/* Fast path for PostgreSQL 9.0+ default hex format (\x...) without
+	 * intermediate malloc/memcpy/free + rb_ensure through PQunescapeBytea.
+	 */
+	if (len >= 2 && val[0] == '\\' && val[1] == 'x' && ((len & 1) == 0)) {
+		int out_len = (len - 2) / 2;
+		VALUE out = rb_str_new(NULL, out_len);
+		unsigned char *dst = (unsigned char *)RSTRING_PTR(out);
+		const unsigned char *src = (const unsigned char *)val + 2;
+		const unsigned char *end = (const unsigned char *)val + len;
+		int valid = 1;
+
+		while (src < end) {
+			signed char hi = hex_decode_table[src[0]];
+			signed char lo = hex_decode_table[src[1]];
+			if ((hi | lo) < 0) {
+				valid = 0;
+				break;
+			}
+			*dst++ = (unsigned char)((hi << 4) | lo);
+			src += 2;
+		}
+		if (valid) {
+			return out;
+		}
+	}
+
 	struct pg_blob_initialization bi;
 
 	bi.blob_string = (char *)PQunescapeBytea((unsigned char*)val, &bi.length);
@@ -333,7 +378,7 @@ read_array_without_dim(t_pg_composite_coder *this, int *index, const char *c_pg_
 			{
 				if(!escapeNext)
 				{
-					if(openQuote == 0 && word_index == 4 && !strncmp(word, "NULL", word_index))
+					if(openQuote == 0 && word_index == 4 && memcmp(word, "NULL", 4) == 0)
 					{
 						rb_ary_push(array, Qnil);
 					}
@@ -483,13 +528,19 @@ pg_text_dec_array(t_pg_coder *conv, const char *c_pg_array_string, int array_str
 		ret = rb_ary_new();
 	} else {
 		t_pg_coder_dec_func dec_func = pg_coder_dec_func(this->elem, 0);
-		/* create a buffer of the same length, as that will be the worst case */
-		VALUE buf = rb_str_new(NULL, array_string_length);
-		char *word = RSTRING_PTR(buf);
+		char stack_word[1024];
 
-		ret = read_array_without_dim(this, &index, c_pg_array_string, array_string_length, word, enc_idx, tuple, field, dec_func, 1);
+		if (array_string_length < (int)sizeof(stack_word)) {
+			ret = read_array_without_dim(this, &index, c_pg_array_string, array_string_length, stack_word, enc_idx, tuple, field, dec_func, 1);
+		} else {
+			/* create a buffer of the same length, as that will be the worst case */
+			VALUE buf = rb_str_new(NULL, array_string_length);
+			char *word = RSTRING_PTR(buf);
 
-		RB_GC_GUARD(buf);
+			ret = read_array_without_dim(this, &index, c_pg_array_string, array_string_length, word, enc_idx, tuple, field, dec_func, 1);
+
+			RB_GC_GUARD(buf);
+		}
 	}
 
 	if (index < array_string_length && c_pg_array_string[index] == '}') {

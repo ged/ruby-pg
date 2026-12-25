@@ -613,7 +613,9 @@ pg_text_enc_array(t_pg_coder *conv, VALUE value, char *out, VALUE *intermediate,
 	pg_validate_safe_ascii_scanning_encoding(enc_idx);
 
 	if( TYPE(value) == T_ARRAY){
-		VALUE out_str = rb_str_new(NULL, 0);
+		long ary_len = RARRAY_LEN(value);
+		long init_capa = ary_len > 512 ? 4096 : ary_len * 8 + 2;
+		VALUE out_str = rb_str_buf_new(init_capa);
 		PG_ENCODING_SET_NOCHECK(out_str, enc_idx);
 
 		end_ptr = write_array(this, value, RSTRING_PTR(out_str), out_str, this->needs_quotation, enc_idx, 1);
