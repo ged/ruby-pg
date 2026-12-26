@@ -34,13 +34,13 @@ jobs:
   # Duel and its PostgreSQL plugin. (The Duel jobs run the branch's code,
   # so they only read.)
   linux:
-    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.3.2
+    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.5.0
     permissions:
       contents: read
       pull-requests: read # for the pull request's labels (see c.accept_label)
     with:
       report: linux
-      ruby-version: "4.0" # the newest Ruby, which those who care most about speed run
+      ruby-version: "4.1" # the newest Ruby, which those who care most about speed run
       setup: |
         sudo apt-get install -y postgresql libpq-dev
         echo "BUNDLE_WITH=duel" >> "$GITHUB_ENV"
@@ -49,14 +49,14 @@ jobs:
   # its programs, and pg's build for pg_config), which Homebrew doesn't
   # link it onto.
   macos:
-    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.3.2
+    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.5.0
     permissions:
       contents: read
       pull-requests: read
     with:
       report: macos
       runs-on: macos-latest
-      ruby-version: "4.0"
+      ruby-version: "4.1"
       setup: |
         brew install postgresql@17
         echo "$(brew --prefix postgresql@17)/bin" >> "$GITHUB_PATH"
@@ -69,21 +69,21 @@ jobs:
   # rights of the runner's user, an administrator, as postgres needs:
   # the binaries' doesn't.
   windows:
-    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.3.2
+    uses: sferik/duel-ruby/.github/workflows/duel.yml@v0.5.0
     permissions:
       contents: read
       pull-requests: read
     with:
       report: windows
       runs-on: windows-latest
-      ruby-version: "4.0"
+      ruby-version: "4.1"
       timeout-minutes: 60
       setup: |
         echo "BUNDLE_WITH=duel" >> "$GITHUB_ENV"
         echo "DUEL_POSTGRESQL_SERVER=$PGBIN\postgres.exe" >> "$GITHUB_ENV"
         temp=$(cygpath -u "$RUNNER_TEMP")
         curl -sSfL -o "$temp/postgresql-binaries.zip" https://get.enterprisedb.com/postgresql/postgresql-18.0-1-windows-x64-binaries.zip
-        unzip -q "$temp/postgresql-binaries.zip" -d "$temp"
+        /c/Windows/System32/tar -xf "$temp/postgresql-binaries.zip" -C "$temp"
       setup-after-ruby: |
         pacman --sync --needed --noconfirm "${MINGW_PACKAGE_PREFIX}-gcc"
         echo "$RI_DEVKIT$MINGW_PREFIX/bin;$RI_DEVKIT/usr/bin;$RUNNER_TEMP/pgsql/bin" >> "$GITHUB_PATH"
@@ -94,7 +94,7 @@ jobs:
   linux-push:
     needs: linux
     if: ${{ !cancelled() && github.event_name == 'push' }}
-    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.3.2
+    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.5.0
     permissions:
       contents: write # to comment on the commit, and move the passed branch
     with:
@@ -107,7 +107,7 @@ jobs:
   macos-push:
     needs: macos
     if: ${{ !cancelled() && github.event_name == 'push' }}
-    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.3.2
+    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.5.0
     permissions:
       contents: write # to comment on the commit, and move the passed branch
     with:
@@ -120,7 +120,7 @@ jobs:
   windows-push:
     needs: windows
     if: ${{ !cancelled() && github.event_name == 'push' }}
-    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.3.2
+    uses: sferik/duel-ruby/.github/workflows/duel-push.yml@v0.5.0
     permissions:
       contents: write # to comment on the commit, and move the passed branch
     with:

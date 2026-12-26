@@ -38,7 +38,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "4.0"
+          ruby-version: "4.1"
       - run: bundle install
 
       - name: Create a dummy cert to satisfy the build
@@ -65,32 +65,32 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            ruby: "4.0"
+            ruby: "4.1"
             platform: "x64-mingw-ucrt"
           - os: windows-latest
             ruby: "3.2"
             platform: "x64-mingw-ucrt"
             PGVERSION: 16.6-1-windows-x64
           - os: ubuntu-latest
-            ruby: "4.0"
+            ruby: "4.1"
             platform: "x86_64-linux"
           - os: ubuntu-24.04
             ruby: "3.1"
             platform: "x86_64-linux"
           - os: ubuntu-24.04-arm
-            ruby: "4.0"
+            ruby: "4.1"
             platform: "aarch64-linux"
           - os: ubuntu-24.04-arm
             ruby: "3.1"
             platform: "aarch64-linux"
           - os: macos-latest
-            ruby: "4.0"
+            ruby: "4.1"
             platform: "arm64-darwin"
           - os: macos-latest
             ruby: "3.1"
             platform: "arm64-darwin"
           - os: macos-15-intel
-            ruby: "4.0"
+            ruby: "4.1"
             platform: "x86_64-darwin"
           - os: macos-15-intel
             ruby: "3.1"
