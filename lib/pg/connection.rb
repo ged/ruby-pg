@@ -1007,7 +1007,7 @@ class PG::Connection
 				o[k] = h[:val] if h[:val] && RESOLUTION_KEYS.include?(k)
 			end.merge(iopts)
 
-			if PG::BUNDLED_LIBPQ_WITH_UNIXSOCKET && iopts_with_defaults[:host].to_s.empty? && iopts_with_defaults[:hostaddr].to_s.empty?
+			if PG::BUNDLED_LIBPQ_WITH_UNIXSOCKET && !has_explicit_service && iopts_with_defaults[:host].to_s.empty? && iopts_with_defaults[:hostaddr].to_s.empty?
 				# Many distros patch the hardcoded default UnixSocket path in libpq to /var/run/postgresql instead of /tmp .
 				# We simply try them all.
 				iopts[:host] = "/var/run/postgresql" + # Ubuntu, Debian, Fedora, Opensuse

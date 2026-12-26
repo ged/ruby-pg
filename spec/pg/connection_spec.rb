@@ -598,14 +598,16 @@ describe PG::Connection do
 			{hostaddr: "127.0.0.1"},
 		].each do |conn_hash|
 			it "via #{conn_hash} and pg_service file and prefers service user,port over PGUSER,PGPORT" do
+				stub_const("PG::BUNDLED_LIBPQ_WITH_UNIXSOCKET", true)
 				serfile = $pg_server.test_dir + "pg_service.conf"
 				File.write(serfile, "[mydb]\nuser=#{@user}\n#{ @conninfo.gsub(" ", "\n") }")
-				tmpconn = with_env_vars(PGSERVICEFILE: serfile, PGUSER: "invalid", PGPORT: @port_down) do
+				tmpconn = with_env_vars(PGSERVICEFILE: serfile, PGHOST: nil, PGHOSTADDR: nil, PGUSER: "invalid", PGPORT: @port_down) do
 					c = PG.connect service: "mydb", **conn_hash
 					c.reset
 				end
 				expect( tmpconn.status ).to eq( PG::CONNECTION_OK )
 				expect( tmpconn.conninfo_hash[:service] ).to eq( "mydb" ) if PG.library_version >= 150000
+				expect( tmpconn.host ).to eq( "localhost" )
 				expect( tmpconn.port ).to eq( @port )
 				expect( tmpconn.user ).to eq( @user )
 				tmpconn.finish
