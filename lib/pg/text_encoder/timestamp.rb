@@ -11,7 +11,7 @@ module PG
 
 		class TimestampUtc < SimpleEncoder
 			def encode(value)
-				value.respond_to?(:utc) ? value.utc.strftime("%Y-%m-%d %H:%M:%S.%N") : value
+				value.respond_to?(:getutc) ? value.getutc.strftime("%Y-%m-%d %H:%M:%S.%N") : value
 			end
 		end
 

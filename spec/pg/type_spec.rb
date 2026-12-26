@@ -468,6 +468,12 @@ describe "PG::Type derivations" do
 					expect( textenc_timestamputc.encode(Time.new(2016,8,2, 23, 23, 59.123456, 3*60*60)) ).
 						to match( /^2016-08-02 20:23:59.12345\d+$/ )
 				end
+				it 'should not change the given Time when encoding a timestamp as UTC' do
+					time = Time.new(2016,1,2, 23, 23, 59, 3*60*60)
+					textenc_timestamputc.encode(time)
+					expect( time.utc_offset ).to eq( 3*60*60 )
+					expect( textenc_timestamputc.encode(time.freeze) ).to eq( "2016-01-02 20:23:59.000000000" )
+				end
 				it 'encodes timestamps with hour timezone' do
 					expect( textenc_timestamptz.encode(Time.new(2016,1,02, 23, 23, 59.123456, -4*60*60)) ).
 						to match( /^2016-01-02 23:23:59.12345\d+ \-04:00$/ )
