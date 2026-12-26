@@ -270,8 +270,45 @@ pg_text_enc_float(t_pg_coder *conv, VALUE value, char *out, VALUE *intermediate1
 		frexp(dvalue, &exp2i);
 		/* compute the power of 10 exponent */
 		exp10i = (int)floor(exp2i * 0.30102999566398114); /* Math.log(2)/Math.log(10) */
-		/* move the decimal point, so that we get an integer of MAX_DOUBLE_DIGITS decimal digits */
-		ll = (unsigned long long)(dvalue * pow(10, MAX_DOUBLE_DIGITS - 1 - exp10i) + 0.5);
+
+		if( RB_UNLIKELY((unsigned int)(exp10i + 293) > 600U) ) {
+			if( exp10i <= -294 ) {
+				/*
+				 * For exp10i <= -294, pow(10, MAX_DOUBLE_DIGITS - 1 - exp10i)
+				 * would compute pow(10, >= 309) and overflow to +Infinity.
+				 * Use Ruby's locale-independent snprintf("%.17g") for exact
+				 * round-trip precision down to subnormal minimums.
+				 */
+				char buf[32];
+				int slen = snprintf( buf, sizeof(buf), "%.17g", dvalue );
+				memcpy( out, buf, slen );
+				return neg + slen;
+			}
+			/* move the decimal point, so that we get an integer of MAX_DOUBLE_DIGITS decimal digits */
+			ll = (unsigned long long)(dvalue * pow(10, MAX_DOUBLE_DIGITS - 1 - exp10i) + 0.5);
+			if( ll >= 1797693134862316ULL ) {
+				/*
+				 * Values within 2 ULPs of DBL_MAX round up to 1.797693134862316e308
+				 * in 16-digit formatting, which overflows to Infinity on decode.
+				 * Format with 17 significant digits (and omit '+' after 'e' to
+				 * match this encoder's exponent style and fit within 23 bytes).
+				 */
+				char buf[32];
+				int slen = snprintf( buf, sizeof(buf), "%.17g", dvalue );
+				char *eplus = memchr( buf, '+', slen );
+				if( eplus ){
+					int prefix = (int)(eplus - buf);
+					memcpy( out, buf, prefix );
+					memcpy( out + prefix, eplus + 1, slen - prefix - 1 );
+					return neg + slen - 1;
+				}
+				memcpy( out, buf, slen );
+				return neg + slen;
+			}
+		} else {
+			/* move the decimal point, so that we get an integer of MAX_DOUBLE_DIGITS decimal digits */
+			ll = (unsigned long long)(dvalue * pow(10, MAX_DOUBLE_DIGITS - 1 - exp10i) + 0.5);
+		}
 
 		/* avoid leading zeros due to inaccuracy of deriving exp10i from exp2i */
 		/* otherwise we would print "09.0" instead of "9.0" */
@@ -337,7 +374,14 @@ pg_text_enc_float(t_pg_coder *conv, VALUE value, char *out, VALUE *intermediate1
 			return neg + len;
 		}
 	}else{
-		return 1 /*sign*/ + MAX_DOUBLE_DIGITS + 1 /*dot*/ + 1 /*e*/ + 1 /*exp sign*/ + 3 /*exp digits*/;
+		if( RB_LIKELY(RB_FLONUM_P(value)) )
+			return 1 /*sign*/ + MAX_DOUBLE_DIGITS + 1 /*dot*/ + 1 /*e*/ + 1 /*exp sign*/ + 3 /*exp digits*/;
+		if( RB_FLOAT_TYPE_P(value) ){
+			double dvalue = RFLOAT_VALUE(value);
+			if( RB_LIKELY(dvalue >= 0.0 || dvalue <= -1e-293) )
+				return 1 /*sign*/ + MAX_DOUBLE_DIGITS + 1 /*dot*/ + 1 /*e*/ + 1 /*exp sign*/ + 3 /*exp digits*/;
+		}
+		return 1 /*sign*/ + MAX_DOUBLE_DIGITS + 1 /*extra digit*/ + 1 /*dot*/ + 1 /*e*/ + 1 /*exp sign*/ + 3 /*exp digits*/;
 	}
 }
 
