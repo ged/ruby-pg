@@ -1007,16 +1007,8 @@ class PG::Connection
 				o[k] = h[:val] if h[:val] && RESOLUTION_KEYS.include?(k)
 			end.merge(iopts)
 
-			if PG::BUNDLED_LIBPQ_WITH_UNIXSOCKET && !has_explicit_service && iopts_with_defaults[:host].to_s.empty? && iopts_with_defaults[:hostaddr].to_s.empty?
-				# Many distros patch the hardcoded default UnixSocket path in libpq to /var/run/postgresql instead of /tmp .
-				# We simply try them all.
-				iopts[:host] = "/var/run/postgresql" + # Ubuntu, Debian, Fedora, Opensuse
-					",/run/postgresql" + # Alpine, Archlinux, Gentoo
-					",/tmp" # Stock PostgreSQL
-			end
-
 			iopts_for_reset = iopts
-			if iopts_with_defaults[:hostaddr]
+			if !iopts_with_defaults[:hostaddr].to_s.empty?
 				# hostaddr is provided -> no need to resolve hostnames
 				iopts_for_reset = iopts_for_reset.merge(iopts_with_defaults.slice(:hostaddr))
 			elsif has_explicit_service && !has_explicit_host
@@ -1025,12 +1017,16 @@ class PG::Connection
 				# So, pass params through and let libpq resolve the service, possibly blocking the Thread.scheduler.
 				# This ensures the processing order of libpq which is:
 				# connection string => service file => environment variable => compiled default
-			elsif iopts_with_defaults[:host] && !iopts_with_defaults[:host].empty?
+			elsif !iopts_with_defaults[:host].to_s.empty?
 				# Do host resolution in Ruby to avoid blocking Thread.scheduler while DNS queries in libpq.
 				iopts_for_reset = iopts_with_defaults
 				iopts = resolve_hosts(iopts_with_defaults)
-			else
-				# No host given
+			elsif PG::BUNDLED_LIBPQ_WITH_UNIXSOCKET
+				# Many distros patch the hardcoded default UnixSocket path in libpq to /var/run/postgresql instead of /tmp .
+				# We simply try them all.
+				iopts[:host] = "/var/run/postgresql" + # Ubuntu, Debian, Fedora, Opensuse
+					",/run/postgresql" + # Alpine, Archlinux, Gentoo
+					",/tmp" # Stock PostgreSQL
 			end
 			conn = connect_start(iopts) or
 										raise(PG::Error, "Unable to create a new connection")
