@@ -4,6 +4,7 @@
 require_relative 'helpers'
 
 require 'pg'
+require "objspace"
 
 describe PG do
 
@@ -102,5 +103,40 @@ describe PG do
 		expect(text).to match(/PQconnectdb/) # libpq should contain the connect function
 		expect(text).not_to match(/usr\/local/) # there should be no rpath to build dirs
 		expect(text).not_to match(/home\//) # there should be no path to /home/.../ports/ or so
+	end
+
+	it "encodes multi-gigabyte rows without over-doubling buffer capacity" do
+		skip "requires 64-bit rb_len_t" unless RbConfig::SIZEOF["rb_len_t"].to_i >= 8
+
+		begin
+			col = ("\x00".b) * 600_000_000 # 600 MB (< Bytea max 1,073,741,822), hex-encodes to ~1.2 GB
+		rescue NoMemoryError
+			skip "not enough memory to allocate 600 MB test string"
+		end
+
+		encoder = PG::TextEncoder::CopyRow.new(
+			type_map: PG::TypeMapByClass.new.tap { |tm|
+				tm[String] = PG::TextEncoder::Bytea.new
+			}
+		)
+
+		# 2 columns * ~1.2 GB = ~2.4 GB output row (previously doubled to ~4.8+ GB)
+		encoded = encoder.encode([col, col])
+
+		# CopyRow escapes '\x' as '\\x' (3 bytes) + 2 hex chars per byte, plus 1 tab and 1 newline
+		col_encoded_len = 3 + col.bytesize * 2
+		expected_len = col_encoded_len * 2 + 2
+		expect(encoded.bytesize).to eq(expected_len)
+
+		# CopyRow reserves worst-case escaping headroom (2 * col_encoded_len) for the final column,
+		# so with the +64 MiB cap, capacity stays around expected_len + col_encoded_len + 64 MiB
+		# (~3.67 GB) instead of doubling to 7.2+ GB.
+		allocated_mem = ObjectSpace.memsize_of(encoded)
+		expect(allocated_mem).to be >= expected_len
+		expect(allocated_mem).to be < expected_len + col_encoded_len + (65 << 20)
+	ensure
+		col&.clear
+		encoded&.clear
+		GC.start
 	end
 end
