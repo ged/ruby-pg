@@ -269,11 +269,36 @@ pg_rb_str_ensure_capa( VALUE str, size_t expand_len, char *curr_ptr, char **end_
 {
 	size_t curr_len = curr_ptr - RSTRING_PTR(str);
 	size_t curr_capa = rb_str_capacity( str );
-	if( curr_capa < curr_len + expand_len ){
+
+	if( curr_capa - curr_len < expand_len ){
+		size_t target_expand = expand_len;
+
+		/* Guard against size_t wrap-around before adding curr_len + expand_len.
+		 * If it would overflow, fall back to raw expand_len and let
+		 * rb_str_modify_expand() raise NoMemoryError. */
+		if( expand_len <= SIZE_MAX - curr_len ){
+			size_t min_capa = curr_len + expand_len;
+			size_t target_capa;
+
+			/* Double capacity below 64 MiB to keep incremental appends amortized O(1).
+			 * Above 64 MiB, grow in 64 MiB chunks to avoid large over-allocation
+			 * (which can exhaust contiguous virtual address space on 64-bit Windows ARM64). */
+			if( min_capa < (64ULL << 20) ){
+				target_capa = min_capa * 2;
+			} else if( min_capa <= SIZE_MAX - (64ULL << 20) ){
+				target_capa = min_capa + (64ULL << 20);
+			} else {
+				target_capa = min_capa;
+			}
+			target_expand = target_capa - curr_len;
+		}
+
+		/* Sync string length before expanding so Ruby preserves existing bytes. */
 		rb_str_set_len( str, curr_len );
-		rb_str_modify_expand( str, (curr_len + expand_len) * 2 - curr_capa );
+		rb_str_modify_expand( str, target_expand );
 		curr_ptr = RSTRING_PTR(str) + curr_len;
 	}
+
 	if( end_ptr )
 		*end_ptr = RSTRING_PTR(str) + rb_str_capacity( str );
 	return curr_ptr;
