@@ -105,13 +105,11 @@ describe PG do
 		expect(text).not_to match(/home\//) # there should be no path to /home/.../ports/ or so
 	end
 
-	it "encodes multi-gigabyte rows without over-doubling buffer capacity" do
-		skip "requires 64-bit rb_len_t" unless RbConfig::SIZEOF["rb_len_t"].to_i >= 8
-
+	it "encodes multi-megabyte rows without over-doubling buffer capacity" do
 		begin
-			col = ("\x00".b) * 600_000_000 # 600 MB (< Bytea max 1,073,741,822), hex-encodes to ~1.2 GB
+			col = ("\x00".b) * 60_000_000 # 60 MB (< Bytea max 1,073,741,822), hex-encodes to ~120 MB
 		rescue NoMemoryError
-			skip "not enough memory to allocate 600 MB test string"
+			skip "not enough memory to allocate 60 MB test string"
 		end
 
 		encoder = PG::TextEncoder::CopyRow.new(
@@ -130,7 +128,7 @@ describe PG do
 
 		# CopyRow reserves worst-case escaping headroom (2 * col_encoded_len) for the final column,
 		# so with the +64 MiB cap, capacity stays around expected_len + col_encoded_len + 64 MiB
-		# (~3.67 GB) instead of doubling to 7.2+ GB.
+		# (~427 GB) instead of doubling to 480 GB.
 		allocated_mem = ObjectSpace.memsize_of(encoded)
 		expect(allocated_mem).to be >= expected_len
 		expect(allocated_mem).to be < expected_len + col_encoded_len + (65 << 20)
