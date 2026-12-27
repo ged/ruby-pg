@@ -7,7 +7,6 @@
 #include "pg.h"
 
 static VALUE rb_cTypeMapByOid;
-static ID s_id_decode;
 
 typedef struct {
 	t_typemap typemap;
@@ -363,8 +362,6 @@ pg_tmbo_build_column_map( VALUE self, VALUE result )
 void
 init_pg_type_map_by_oid(void)
 {
-	s_id_decode = rb_intern("decode");
-
 	/*
 	 * Document-class: PG::TypeMapByOid < PG::TypeMap
 	 *

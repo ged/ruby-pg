@@ -48,7 +48,6 @@
 #include <math.h>
 
 VALUE rb_mPG_TextEncoder;
-static ID s_id_encode;
 static ID s_id_to_i;
 static ID s_id_to_s;
 static ID s_cBigDecimal;
@@ -436,7 +435,7 @@ pg_text_enc_bytea(t_pg_coder *conv, VALUE value, char *out, VALUE *intermediate,
 
 		/* The output starts with "\x" and each character is converted to hex. */
 		if( size > INT_MAX / 2 - 2 )
-			rb_raise( rb_eArgError, "too large input string for PG::TextEncoder::Bytea: %ld", size );
+			rb_raise( rb_eArgError, "too large input string for PG::TextEncoder::Bytea: %lld", (long long)size );
 		return (int)(2 + size * 2);
 	}
 }
@@ -823,7 +822,6 @@ pg_text_enc_to_base64(t_pg_coder *conv, VALUE value, char *out, VALUE *intermedi
 void
 init_pg_text_encoder(void)
 {
-	s_id_encode = rb_intern("encode");
 	s_id_to_i = rb_intern("to_i");
 	s_id_to_s = rb_intern("to_s");
 

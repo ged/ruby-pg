@@ -53,6 +53,7 @@ static VALUE s_IPAddr;
 static VALUE s_vmasks4;
 static VALUE s_vmasks6;
 static VALUE s_nan, s_pos_inf, s_neg_inf;
+#if !defined(_WIN32)
 static int use_ipaddr_alloc;
 static ID s_id_lshift;
 static ID s_id_add;
@@ -60,6 +61,7 @@ static ID s_id_mask;
 static ID s_ivar_family;
 static ID s_ivar_addr;
 static ID s_ivar_mask_addr;
+#endif
 
 /*
  * Document-class: PG::TextDecoder::Boolean < PG::SimpleDecoder
@@ -150,7 +152,7 @@ pg_text_dec_integer(t_pg_coder *conv, const char *val, int len, int tuple, int f
 		}
 
 		if( !error ){
-			return LONG2FIX(neg ? -i : i);
+			return LEN2FIX(neg ? -i : i);
 		}
 	}
 	/* Fallback to ruby method if number too big or unrecognized. */
@@ -997,6 +999,7 @@ init_pg_text_decoder_inet(VALUE rb_mPG_TextDecoder)
 	rb_require("ipaddr");
 	rb_gc_register_address(&s_IPAddr);
 	s_IPAddr = rb_funcall(rb_cObject, rb_intern("const_get"), 1, rb_str_new2("IPAddr"));
+#if !defined(_WIN32)
 	s_ivar_family = rb_intern("@family");
 	s_ivar_addr = rb_intern("@addr");
 	s_ivar_mask_addr = rb_intern("@mask_addr");
@@ -1005,6 +1008,7 @@ init_pg_text_decoder_inet(VALUE rb_mPG_TextDecoder)
 	s_id_mask = rb_intern("mask");
 
 	use_ipaddr_alloc = RTEST(rb_eval_string("IPAddr.new.instance_variables.sort == [:@addr, :@family, :@mask_addr]"));
+#endif
 
 	rb_gc_register_address(&s_vmasks4);
 	rb_gc_register_address(&s_vmasks6);

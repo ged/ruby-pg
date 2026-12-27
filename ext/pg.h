@@ -84,6 +84,7 @@ typedef long suseconds_t;
 #ifndef HAVE_RB_LEN_T
 typedef long rb_len_t;
 typedef unsigned long rb_ulen_t;
+#define LEN2FIX(x) LONG2FIX(x)
 #endif
 
 #define pg_gc_location(x) x = rb_gc_location(x)

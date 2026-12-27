@@ -11,7 +11,6 @@
 
 
 VALUE rb_cPGconn;
-static ID s_id_encode;
 static ID s_id_autoclose_set;
 static VALUE sym_type, sym_format, sym_value;
 static VALUE sym_symbol, sym_string;
@@ -2485,8 +2484,8 @@ pg_rb_thread_io_wait(VALUE io, VALUE events, VALUE timeout) {
 	DWORD wait_ret;
 
 	if( !NIL_P(timeout) ){
-		ptimeout.tv_sec = (time_t)(NUM2DBL(timeout));
-		ptimeout.tv_usec = (time_t)((NUM2DBL(timeout) - (double)ptimeout.tv_sec) * 1e6);
+		ptimeout.tv_sec = (typeof(ptimeout.tv_sec))(NUM2DBL(timeout));
+		ptimeout.tv_usec = (typeof(ptimeout.tv_sec))((NUM2DBL(timeout) - (double)ptimeout.tv_sec) * 1e6);
 
 		gettimeofday(&currtime, NULL);
 		timeradd(&currtime, &ptimeout, &aborttime);
@@ -2680,7 +2679,7 @@ pgconn_wait_for_notify(int argc, VALUE *argv, VALUE self)
 
 	if ( RTEST(timeout_in) ) {
 		timeout_sec = NUM2DBL( timeout_in );
-		timeout.tv_sec = (time_t)timeout_sec;
+		timeout.tv_sec = (typeof(timeout.tv_sec))timeout_sec;
 		timeout.tv_usec = (suseconds_t)( (timeout_sec - (long)timeout_sec) * 1e6 );
 		ptimeout = &timeout;
 	}
@@ -3227,7 +3226,7 @@ pgconn_block( int argc, VALUE *argv, VALUE self ) {
 
 	if ( rb_scan_args(argc, argv, "01", &timeout_in) == 1 ) {
 		timeout_sec = NUM2DBL( timeout_in );
-		timeout.tv_sec = (time_t)timeout_sec;
+		timeout.tv_sec = (typeof(timeout.tv_sec))timeout_sec;
 		timeout.tv_usec = (suseconds_t)((timeout_sec - (long)timeout_sec) * 1e6);
 		ptimeout = &timeout;
 	}
@@ -4718,7 +4717,6 @@ pgconn_field_name_type_get(VALUE self)
 void
 init_pg_connection(void)
 {
-	s_id_encode = rb_intern("encode");
 	s_id_autoclose_set = rb_intern("autoclose=");
 	sym_type = ID2SYM(rb_intern("type"));
 	sym_format = ID2SYM(rb_intern("format"));

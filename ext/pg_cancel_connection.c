@@ -16,7 +16,6 @@
 #ifdef LIBPQ_HAS_CHUNK_MODE
 
 static VALUE rb_cPG_Cancon;
-static ID s_id_autoclose_set;
 
 typedef struct {
 	PGcancelConn *pg_cancon;
@@ -341,8 +340,6 @@ void
 init_pg_cancon(void)
 {
 #ifdef LIBPQ_HAS_CHUNK_MODE
-	s_id_autoclose_set = rb_intern("autoclose=");
-
 	rb_cPG_Cancon = rb_define_class_under( rb_mPG, "CancelConnection", rb_cObject );
 	rb_define_alloc_func( rb_cPG_Cancon, pg_cancon_s_allocate );
 	rb_include_module(rb_cPG_Cancon, rb_mEnumerable);
