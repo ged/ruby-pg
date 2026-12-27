@@ -140,7 +140,7 @@ jobs:
           echo /Library/PostgreSQL/$PGVER/bin >> $GITHUB_PATH
 
       - run: echo $env:PATH
-      - run: gem install --local *.gem --verbose
+      - run: gem install --local *.gem -VV
 
       - name: Run specs
         env:
