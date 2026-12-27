@@ -42,8 +42,6 @@ const rb_data_type_t pg_typemap_type = {
 
 VALUE rb_cTypeMap;
 VALUE rb_mDefaultTypeMappable;
-static ID s_id_fit_to_query;
-static ID s_id_fit_to_result;
 
 NORETURN( VALUE
 pg_typemap_fit_to_result( VALUE self, VALUE result ));
@@ -218,9 +216,6 @@ pg_typemap_with_default_type_map(VALUE self, VALUE typemap)
 void
 init_pg_type_map(void)
 {
-	s_id_fit_to_query = rb_intern("fit_to_query");
-	s_id_fit_to_result = rb_intern("fit_to_result");
-
 	/*
 	 * Document-class: PG::TypeMap < Object
 	 *

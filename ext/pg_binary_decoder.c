@@ -308,7 +308,7 @@ pg_bin_dec_timestamp(t_pg_coder *conv, const char *val, int len, int tuple, int 
 {
 	int64_t timestamp;
 	int64_t sec;
-	int64_t nsec;
+	long nsec;
 	VALUE t;
 
 	if( len != sizeof(timestamp) ){

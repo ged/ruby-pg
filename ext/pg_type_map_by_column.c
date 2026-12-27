@@ -7,9 +7,6 @@
 #include "pg.h"
 
 static VALUE rb_cTypeMapByColumn;
-static ID s_id_decode;
-static ID s_id_encode;
-
 static VALUE pg_tmbc_s_allocate( VALUE klass );
 
 static VALUE
@@ -327,9 +324,6 @@ pg_tmbc_coders(VALUE self)
 void
 init_pg_type_map_by_column(void)
 {
-	s_id_decode = rb_intern("decode");
-	s_id_encode = rb_intern("encode");
-
 	/*
 	 * Document-class: PG::TypeMapByColumn < PG::TypeMap
 	 *

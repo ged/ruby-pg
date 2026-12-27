@@ -378,7 +378,7 @@ pg_bin_enc_copy_row(t_pg_coder *conv, VALUE value, char *out, VALUE *intermediat
 
 	Check_Type(value, T_ARRAY);
 	if( RARRAY_LEN(value) >= 32768 ){
-		rb_raise( rb_eArgError, "too many columns in array for PG::BinaryEncoder::CopyRow: %ld", RARRAY_LEN(value) );
+		rb_raise( rb_eArgError, "too many columns in array for PG::BinaryEncoder::CopyRow: %lld", (long long)RARRAY_LEN(value) );
 	}
 
 	p_typemap = RTYPEDDATA_DATA( rb_typemap );
